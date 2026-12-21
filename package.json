@@ -1,6 +1,6 @@
 {
   "name": "@cmoniq/cmoniq-redactor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Deterministic secret and personal-data redaction engine and rule set",
   "license": "FSL-1.1-ALv2",
   "repository": {
