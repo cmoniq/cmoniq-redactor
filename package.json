@@ -1,0 +1,51 @@
+{
+  "name": "@cmoniq/cmoniq-redactor",
+  "version": "0.1.0",
+  "description": "Deterministic secret and personal-data redaction engine and rule set",
+  "license": "FSL-1.1-ALv2",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cmoniq/cmoniq-redactor.git"
+  },
+  "homepage": "https://github.com/cmoniq/cmoniq-redactor#readme",
+  "bugs": {
+    "url": "https://github.com/cmoniq/cmoniq-redactor/issues"
+  },
+  "author": "Simon",
+  "type": "module",
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "bin": {
+    "redactor": "./dist/src/cli.js"
+  },
+  "files": [
+    "dist/src",
+    "redact-rules.tsv",
+    "LICENSE",
+    "README.md",
+    "llms.txt",
+    "assets"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && if [ -f ../lib/run_tests.mjs ]; then node ../lib/run_tests.mjs dist/test/*.test.js; else node --test --test-concurrency=4 dist/test/*.test.js; fi",
+    "clean": "rm -rf dist"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@cmoniq/cmoniq-logging": "^0.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

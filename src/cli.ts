@@ -1,0 +1,145 @@
+#!/usr/bin/env node
+import { realpathSync } from "node:fs"
+import { pathToFileURL } from "node:url"
+import {
+  loadRedactRules,
+  loadRulesFromFile,
+  redactText,
+  type RedactRule,
+  type ScanFinding,
+} from "./index.js"
+import { parseArgs, type ParsedScanArgs } from "./cli-args.js"
+import { scanPath } from "./scan.js"
+import { scanTarball } from "./scan-tarball.js"
+import { RefusalError, refusalMessage } from "./refusal-message.js"
+
+const HELP_TEXT = [
+  "Usage:",
+  "  redactor --help | -h",
+  "  redactor scan [paths...] [--tarball <file.tgz>] [--extra-rules <rules.tsv>] [--json]",
+  "",
+  "Options:",
+  "  --tarball <file.tgz>       Inspect a gzipped tar archive",
+  "  --extra-rules <rules.tsv>  Load additional 5-column TSV rules (repeatable)",
+  "  --json                     Print machine-readable JSON report to stdout",
+  "  -h, --help                 Show this help message",
+  "",
+  "Exit codes:",
+  "  0  Clean (no findings)",
+  "  1  Findings detected",
+  "  2  Usage, input, or rule-loading error (fail-closed)",
+  "",
+].join("\n")
+
+/** Reads the shared rule file and every rule file that the command line names. */
+function loadAllRules(extraRulePaths: readonly string[]): RedactRule[] {
+  const rules = loadRedactRules()
+  for (const rulePath of extraRulePaths) {
+    rules.push(...loadRulesFromFile(rulePath))
+  }
+  return rules
+}
+
+function printReport(json: boolean, scannedFiles: number, findings: readonly ScanFinding[]): void {
+  const ok = findings.length === 0
+  if (json) {
+    process.stdout.write(`${JSON.stringify({ ok, scannedFiles, findings })}\n`)
+    return
+  }
+  if (ok) {
+    process.stdout.write(`clean: scanned ${scannedFiles} file(s), 0 findings\n`)
+    return
+  }
+  for (const finding of findings) {
+    process.stdout.write(`${finding.path ?? "<text>"}:${finding.line}: ${finding.rule}\n`)
+  }
+  process.stdout.write(`found ${findings.length} finding(s) in ${scannedFiles} scanned file(s)\n`)
+}
+
+/**
+ * The text of a refusal with the sensitive data of the machine hidden.
+ *
+ * A word of the command line or a path can hold a secret that was given by mistake, and the
+ * answer of the tool quotes it. The text is scrubbed with the rules of the shared rule file
+ * before it is written; when the rules cannot be read, the text is written as it is - the
+ * refusal of the broken rule file quotes the structure of the file and nothing else.
+ */
+function hideSensitiveData(text: string, rules?: readonly RedactRule[]): string {
+  try {
+    return redactText(text, rules ?? loadRedactRules())
+  } catch {
+    return text
+  }
+}
+
+/**
+ * Writes the refusal of a step that broke to the error output.
+ *
+ * A refusal of the library is written as it is - its verdict is already the first line of it.
+ * Any other error is wrapped in a refusal that names the cause and the way back.
+ */
+function reportFailure(error: unknown, rules?: readonly RedactRule[]): void {
+  const message = error instanceof Error ? error.message : String(error)
+  const text =
+    error instanceof RefusalError
+      ? message
+      : refusalMessage({
+          verdict: "ERROR: the scan did not run.",
+          cause: message,
+          wayOut: "Run: redactor --help",
+        })
+  process.stderr.write(`${hideSensitiveData(text, rules)}\n`)
+}
+
+export function runCli(argv: readonly string[]): number {
+  let parsed: ParsedScanArgs
+  try {
+    parsed = parseArgs(argv)
+  } catch (error) {
+    reportFailure(error)
+    return 2
+  }
+
+  if (parsed.help) {
+    process.stdout.write(HELP_TEXT)
+    return 0
+  }
+
+  let rules: RedactRule[] | undefined
+  try {
+    rules = loadAllRules(parsed.extraRules)
+    let scannedFiles = 0
+    const findings: ScanFinding[] = []
+
+    for (const targetPath of parsed.paths) {
+      const result = scanPath(targetPath, rules)
+      scannedFiles += result.scannedFiles
+      findings.push(...result.findings)
+    }
+    for (const tarballPath of parsed.tarballs) {
+      const result = scanTarball(tarballPath, rules)
+      scannedFiles += result.scannedFiles
+      findings.push(...result.findings)
+    }
+
+    printReport(parsed.json, scannedFiles, findings)
+    return findings.length === 0 ? 0 : 1
+  } catch (error) {
+    reportFailure(error, rules)
+    return 2
+  }
+}
+
+function isDirectInvocation(): boolean {
+  const entry = process.argv[1]
+  if (!entry) return false
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(entry)).href
+  } catch {
+    return false
+  }
+}
+
+if (isDirectInvocation()) {
+  process.exitCode = runCli(process.argv.slice(2))
+}
