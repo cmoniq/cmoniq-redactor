@@ -2,7 +2,7 @@
   "name": "@cmoniq/cmoniq-redactor",
   "version": "0.2.1",
   "description": "Deterministic secret and personal-data redaction engine and rule set",
-  "license": "FSL-1.1-ALv2",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/cmoniq/cmoniq-redactor.git"
