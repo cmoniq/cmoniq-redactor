@@ -42,7 +42,7 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "@cmoniq/cmoniq-logging": "^0.3.0"
+    "@cmoniq/cmoniq-logging": "^0.4.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
