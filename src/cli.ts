@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-import { realpathSync } from "node:fs"
-import { pathToFileURL } from "node:url"
+import { readFileSync, realpathSync } from "node:fs"
+import { dirname, resolve } from "node:path"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import {
   loadRedactRules,
   loadRulesFromFile,
@@ -16,6 +17,7 @@ import { RefusalError, refusalMessage } from "./refusal-message.js"
 const HELP_TEXT = [
   "Usage:",
   "  redactor --help | -h",
+  "  redactor --version | -V",
   "  redactor scan [paths...] [--tarball <file.tgz>] [--extra-rules <rules.tsv>] [--json]",
   "",
   "Options:",
@@ -23,6 +25,7 @@ const HELP_TEXT = [
   "  --extra-rules <rules.tsv>  Load additional 5-column TSV rules (repeatable)",
   "  --json                     Print machine-readable JSON report to stdout",
   "  -h, --help                 Show this help message",
+  "  -V, --version              Show the package version",
   "",
   "Exit codes:",
   "  0  Clean (no findings)",
@@ -91,6 +94,12 @@ function reportFailure(error: unknown, rules?: readonly RedactRule[]): void {
   process.stderr.write(`${hideSensitiveData(text, rules)}\n`)
 }
 
+function packageVersion(): string {
+  const manifestPath = resolve(dirname(fileURLToPath(import.meta.url)), "../../package.json")
+  const parsed = JSON.parse(readFileSync(manifestPath, "utf8")) as { version?: unknown }
+  return typeof parsed.version === "string" && parsed.version.trim() !== "" ? parsed.version.trim() : "0.0.0"
+}
+
 export function runCli(argv: readonly string[]): number {
   let parsed: ParsedScanArgs
   try {
@@ -102,6 +111,10 @@ export function runCli(argv: readonly string[]): number {
 
   if (parsed.help) {
     process.stdout.write(HELP_TEXT)
+    return 0
+  }
+  if (parsed.version) {
+    process.stdout.write(`${packageVersion()}\n`)
     return 0
   }
 

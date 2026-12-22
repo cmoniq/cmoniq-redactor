@@ -7,6 +7,15 @@ import { test } from "node:test"
 import { loadRulesFromFile, scanText } from "../src/index.js"
 import { runRedactorCli, withTempDir } from "./helpers.js"
 
+test("TST-RDC-003: --version and -V print the package version and exit 0", () => {
+  for (const flag of ["--version", "-V"]) {
+    const res = runRedactorCli([flag])
+    assert.equal(res.status, 0, `${flag} failed: ${res.stderr}`)
+    assert.match(res.stdout.trim(), /^\d+\.\d+\.\d+/)
+    assert.equal(res.stderr, "")
+  }
+})
+
 test("TST-RDC-003: loadRulesFromFile parses valid 5-column TSV and fails closed on invalid input", () => {
   assert.throws(() => loadRulesFromFile("/nonexistent/custom-rules.tsv"))
 

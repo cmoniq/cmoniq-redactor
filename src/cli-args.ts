@@ -22,6 +22,7 @@ const SCAN_FLAG_VALUES: Readonly<Record<string, string>> = {
 /** The command line of redactor, read into its parts. */
 export interface ParsedScanArgs {
   readonly help: boolean
+  readonly version: boolean
   readonly paths: string[]
   readonly tarballs: string[]
   readonly extraRules: string[]
@@ -50,7 +51,10 @@ export function parseArgs(argv: readonly string[]): ParsedScanArgs {
     )
   }
   if (argv[0] === "--help" || argv[0] === "-h") {
-    return { help: true, paths: [], tarballs: [], extraRules: [], json: false }
+    return { help: true, version: false, paths: [], tarballs: [], extraRules: [], json: false }
+  }
+  if (argv[0] === "--version" || argv[0] === "-V") {
+    return { help: false, version: true, paths: [], tarballs: [], extraRules: [], json: false }
   }
   if (argv[0] !== "scan") {
     throw new UsageError(
@@ -76,7 +80,7 @@ export function parseArgs(argv: readonly string[]): ParsedScanArgs {
       continue
     }
     if (arg === "--help" || arg === "-h") {
-      return { help: true, paths: [], tarballs: [], extraRules: [], json: false }
+      return { help: true, version: false, paths: [], tarballs: [], extraRules: [], json: false }
     }
     if (arg === "--") {
       positionalOnly = true
@@ -129,5 +133,5 @@ export function parseArgs(argv: readonly string[]): ParsedScanArgs {
     )
   }
 
-  return { help: false, paths, tarballs, extraRules, json }
+  return { help: false, version: false, paths, tarballs, extraRules, json }
 }
