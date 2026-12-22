@@ -12,24 +12,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { redactText, type RedactRule } from "./index.js"
 import { scanPath, type ScanSummary } from "./scan.js"
-import { refusalError } from "./refusal-message.js"
-
-/**
- * The reason of a file system error, without the path that was read.
- *
- * The message of the file system ends with the path that was read and the call that read it;
- * the refusal names the path on its own, so the reason is all that is left of it.
- */
-function fsReason(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error)
-  return message.replace(/^[A-Z]+: /, "").replace(/, [a-z]+ '[^']*'$/, "")
-}
-
-/** The path that a file system error names. */
-function fsPath(error: unknown, fallback: string): string {
-  const path = error instanceof Error ? (error as NodeJS.ErrnoException).path : undefined
-  return typeof path === "string" && path.length > 0 ? path : fallback
-}
+import { fsPath, fsReason, refusalError } from "./refusal-message.js"
 
 /** The refusal of an archive that the file system could not read. */
 function unreadableTarballRefusal(path: string, reason: string): Error {

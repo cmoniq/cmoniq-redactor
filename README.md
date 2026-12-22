@@ -53,14 +53,17 @@ const findings = scanText(rawLine) // [{ rule, line }] — never includes matche
 | `scanText(text, rules?)` | Return `ScanFinding[]` (`{ rule, line }`) without ever returning matched text |
 | `loadRedactRules(path?)` | Load and strictly validate the bundled shared rule file (`REDACT_RULES_PATH`) |
 | `loadRulesFromFile(path)` | Load and strictly validate any 5-column TSV rule file |
+| `countGroups(pattern)` | Count capturing groups in a rule regex pattern (ignoring `(` inside `[...]`) |
 | `isSensitiveKey(key)` | Return `true` when a field key contains a sensitive word or adjacent pair (`api` + `key`, `private` + `key`, etc.) |
 | `splitKeyWords(key)` | Split camelCase, snake_case, and kebab-case field keys into lowercase words |
+| `REDACT_RULES_PATH` | Absolute path to the shared `redact-rules.tsv` rule file |
 | `REDACTED`, `REDACTION_FAILED` | Standard replacement constants (`"[REDACTED]"`, `"[REDACTION FAILED]"`) |
 
 ## CLI
 
 ```bash
 redactor --help                                    # print CLI usage
+redactor --version                                 # print the package version (-V)
 redactor scan ./src                                # scan a directory or file
 redactor scan ./src --json                         # emit machine-readable JSON on stdout
 redactor scan --tarball ./package.tgz              # scan files inside a gzipped tarball

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict"
-import { writeFileSync } from "node:fs"
-import { join } from "node:path"
+import { spawnSync } from "node:child_process"
+import { cpSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
+import { dirname, join } from "node:path"
 import { test } from "node:test"
+import { fileURLToPath } from "node:url"
 import { loadRulesFromFile } from "../src/index.js"
 import { errorMessageOf, runRedactorCli, withTempDir } from "./helpers.js"
 
@@ -143,6 +145,31 @@ test("TST-RDC-003: the refusal of the command line does not echo a secret that w
   assert.match(res.stderr, /^REFUSED:/)
   assert.equal(res.stderr.includes(secret), false)
   assert.match(res.stderr, /\[REDACTED\]/)
+})
+
+test("TST-RDC-003: CLI refusal still scrubs a secret in an unknown flag when shared redact-rules.tsv is broken", () => {
+  const packageRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
+  const workspaceRoot = dirname(packageRoot)
+  withTempDir("redactor-cli-broken-rules-", (dir) => {
+    const redactorCopy = join(dir, "redactor")
+    const loggingCopy = join(dir, "cmon-logging")
+    mkdirSync(join(redactorCopy, "node_modules", "@cmoniq"), { recursive: true })
+    cpSync(join(packageRoot, "package.json"), join(redactorCopy, "package.json"))
+    cpSync(join(packageRoot, "dist"), join(redactorCopy, "dist"), { recursive: true })
+    writeFileSync(join(redactorCopy, "redact-rules.tsv"), "broken-shared-rule\tonly-two-cols\n", "utf8")
+    cpSync(join(workspaceRoot, "cmon-logging", "package.json"), join(loggingCopy, "package.json"))
+    cpSync(join(workspaceRoot, "cmon-logging", "dist"), join(loggingCopy, "dist"), { recursive: true })
+    symlinkSync(loggingCopy, join(redactorCopy, "node_modules", "@cmoniq", "cmoniq-logging"), "dir")
+
+    const secret = "ghp_0123456789abcdef0123456789abcd"
+    const res = spawnSync(process.execPath, [join(redactorCopy, "dist", "src", "cli.js"), "scan", `--${secret}`], {
+      encoding: "utf8",
+    })
+    assert.equal(res.status, 2)
+    assert.match(res.stderr, /^REFUSED:/)
+    assert.equal(res.stderr.includes(secret), false, "CLI refusal must not fail open and echo secret")
+    assert.match(res.stderr, /\[REDACTED\]/)
+  })
 })
 
 test("TST-RDC-003: the refusal of a scan that broke does not echo the text that was scanned", () => {

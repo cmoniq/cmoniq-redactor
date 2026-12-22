@@ -10,6 +10,7 @@ import {
   type ScanFinding,
 } from "./index.js"
 import { parseArgs, type ParsedScanArgs } from "./cli-args.js"
+import { scrubFallbackText } from "./fallback-scrub.js"
 import { scanPath } from "./scan.js"
 import { scanTarball } from "./scan-tarball.js"
 import { RefusalError, refusalMessage } from "./refusal-message.js"
@@ -63,15 +64,15 @@ function printReport(json: boolean, scannedFiles: number, findings: readonly Sca
  * The text of a refusal with the sensitive data of the machine hidden.
  *
  * A word of the command line or a path can hold a secret that was given by mistake, and the
- * answer of the tool quotes it. The text is scrubbed with the rules of the shared rule file
- * before it is written; when the rules cannot be read, the text is written as it is - the
- * refusal of the broken rule file quotes the structure of the file and nothing else.
+ * answer of the tool quotes it. The text is scrubbed with the shared rule file before it is
+ * written; if the shared rule file itself broke, the built-in fallback scrubber still hides
+ * common credential formats while keeping structural refusal diagnostics readable.
  */
 function hideSensitiveData(text: string, rules?: readonly RedactRule[]): string {
   try {
     return redactText(text, rules ?? loadRedactRules())
   } catch {
-    return text
+    return scrubFallbackText(text)
   }
 }
 

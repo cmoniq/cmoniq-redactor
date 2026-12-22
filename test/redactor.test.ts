@@ -26,6 +26,8 @@ after(() => {
 
 test("TST-RDC-001: redacts secrets and personal data consistently from shared rule file", () => {
   assert.equal(redactText("Authorization: Bearer supersecrettoken123"), `Authorization: Bearer ${REDACTED}`)
+  assert.equal(redactText("api key = supersecret99"), `api key = ${REDACTED}`)
+  assert.equal(redactText("API Key: keyval42"), `API Key: ${REDACTED}`)
   assert.equal(redactText("contact alice.smith@example.org for details"), `contact ${REDACTED} for details`)
   assert.equal(redactText("IBAN DE89370400440532013000 transferred"), `IBAN ${REDACTED} transferred`)
   assert.equal(redactText("call +49 170 1234567 today"), `call ${REDACTED} today`)
@@ -37,6 +39,36 @@ test("TST-RDC-001: redacts secrets and personal data consistently from shared ru
   assert.equal(obj.email, REDACTED)
   assert.equal(obj.note, `key ${REDACTED}`)
   assert.equal(obj.count, 3)
+})
+
+test("TST-RDC-001: redactObject preserves shared non-circular refs, marks real cycles, and redacts Map and Set", () => {
+  const shared = { label: "ok", note: "password=hunter2" }
+  const out = redactObject({ first: shared, second: shared }) as {
+    first: { label: string; note: string }
+    second: { label: string; note: string }
+  }
+  assert.deepEqual(out.first, { label: "ok", note: `password=${REDACTED}` })
+  assert.deepEqual(out.second, { label: "ok", note: `password=${REDACTED}` })
+
+  const cyclic: Record<string, unknown> = { label: "root" }
+  cyclic.self = cyclic
+  const cycOut = redactObject(cyclic) as Record<string, unknown>
+  assert.equal(cycOut.label, "root")
+  assert.equal(cycOut.self, "[Circular]")
+
+  const mapInput = new Map<string, unknown>([
+    ["password", "hunter2"],
+    ["note", "token=abc12345"],
+    ["count", 7],
+  ])
+  assert.deepEqual(redactObject(mapInput), {
+    password: REDACTED,
+    note: `token=${REDACTED}`,
+    count: 7,
+  })
+
+  const setInput = new Set<unknown>(["secret=xyz999", "plain"])
+  assert.deepEqual(redactObject(setInput), [`secret=${REDACTED}`, "plain"])
 })
 
 test("TST-RDC-001: a field whose key names a secret or a personal datum is hidden even when the value matches no pattern", () => {

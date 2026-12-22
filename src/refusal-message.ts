@@ -62,3 +62,20 @@ export function regexReason(error: unknown): string {
   const separator = behind.lastIndexOf(": ")
   return separator >= 0 ? behind.slice(separator + 2) : "the pattern is not a valid regular expression"
 }
+
+/**
+ * The reason of a file system error, without the path that was read.
+ *
+ * The message of the file system ends with the path that was read and the call that read it;
+ * the refusal names the path on its own, so the reason is all that is left of it.
+ */
+export function fsReason(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+  return message.replace(/^[A-Z]+: /, "").replace(/, [a-z]+ '[^']*'$/, "")
+}
+
+/** The path that a file system error names, falling back to the requested path. */
+export function fsPath(error: unknown, fallback: string): string {
+  const path = error instanceof Error ? (error as NodeJS.ErrnoException).path : undefined
+  return typeof path === "string" && path.length > 0 ? path : fallback
+}

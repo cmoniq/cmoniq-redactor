@@ -11,7 +11,7 @@ draft_state: ai-generated
 >
 > **Required by:** [PRQ-RDC-001](../intent/PRQ-RDC-001-sensitive-data-is-never-written-unredacted-into-persisted-ecosystem-outputs.md)
 >
-> **Realised by:** `../redactor/redact-rules.tsv`, `../redactor/src/index.ts`, `../redactor/src/rules.ts`, `../redactor/src/refusal-message.ts`, `../redactor/src/scan.ts`, `../redactor/src/scan-tarball.ts`, `../redactor/src/cli.ts`, `../redactor/src/cli-args.ts`, `../cmon-logging/src/redact.ts`, `../cmon-logging/python/src/cmon_logging/redact.py`, `../../03_tools/lib/lib/cmon_logging_formatters.sh` *(until physically extracted into its own package)*
+> **Realised by:** `../../redact-rules.tsv`, `../../src/index.ts`, `../../src/rules.ts`, `../../src/refusal-message.ts`, `../../src/fallback-scrub.ts`, `../../src/scan.ts`, `../../src/scan-tarball.ts`, `../../src/cli.ts`, `../../src/cli-args.ts`, `../../../cmon-logging/src/redact.ts`, `../../../cmon-logging/python/src/cmon_logging/redact.py`, `../../../../03_tools/lib/lib/cmon_logging_formatters.sh`
 
 ## Story
 

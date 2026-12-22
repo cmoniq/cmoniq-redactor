@@ -16,4 +16,4 @@ Deterministic sensitive-data redaction engine, shared 5-column TSV rule set, and
 
 ## CLI commands
 - `redactor scan [paths...] [--tarball <file.tgz>] [--extra-rules <rules.tsv>] [--json]`: Scan files, directories, or gzipped tarballs without printing matched values.
-- `redactor --help`: Print CLI usage and exit codes (`0` clean, `1` findings, `2` fail-closed error).
+- `redactor --help`, `redactor --version`: Print CLI usage, exit codes (`0` clean, `1` findings, `2` fail-closed error), or package version.

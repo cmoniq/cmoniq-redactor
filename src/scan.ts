@@ -9,7 +9,7 @@ import {
 } from "node:fs"
 import { basename, join, relative, sep } from "node:path"
 import { scanText, type RedactRule, type ScanFinding } from "./index.js"
-import { RefusalError, refusalError } from "./refusal-message.js"
+import { RefusalError, fsPath, fsReason, refusalError } from "./refusal-message.js"
 
 const BINARY_PROBE_BYTES = 8192
 const IGNORED_DIRS: ReadonlySet<string> = new Set([".git", "node_modules"])
@@ -77,39 +77,12 @@ function scanFile(
   return { scanned: true, findings }
 }
 
-/**
- * The reason of a file system error, without the path that was read.
- *
- * The message of the file system ends with the path that was read and the call that read it;
- * the refusal names the path on its own, so the reason is all that is left of it.
- */
-function fsReason(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error)
-  return message.replace(/^[A-Z]+: /, "").replace(/, [a-z]+ '[^']*'$/, "")
-}
-
-/** The path that a file system error names. */
-function fsPath(error: unknown, fallback: string): string {
-  const path = error instanceof Error ? (error as NodeJS.ErrnoException).path : undefined
-  return typeof path === "string" && path.length > 0 ? path : fallback
-}
-
 /** The refusal of a path that the file system could not read. */
 function unreadablePathRefusal(path: string, reason: string): RefusalError {
   return refusalError({
     verdict: "ERROR: the path was not scanned.",
     cause: `The path ${path} could not be read: ${reason}`,
     wayOut: "Run: redactor scan <path>",
-    rule: "SRQ-RDC-003 in .specify/system-requirements/redactor.md",
-  })
-}
-
-/** The refusal of an archive that the file system could not read. */
-function unreadableTarballRefusal(path: string, reason: string): RefusalError {
-  return refusalError({
-    verdict: "ERROR: the tarball was not inspected.",
-    cause: `The archive ${path} could not be read: ${reason}`,
-    wayOut: "Run: redactor scan --tarball <file.tgz>",
     rule: "SRQ-RDC-003 in .specify/system-requirements/redactor.md",
   })
 }

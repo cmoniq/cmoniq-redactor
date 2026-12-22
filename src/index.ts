@@ -1,4 +1,5 @@
 import { createLogger, defaultRedact, type LogEvent, type LogFields, type Logger } from "@cmoniq/cmoniq-logging"
+import { scrubFallbackText } from "./fallback-scrub.js"
 import { RefusalError } from "./refusal-message.js"
 import { REDACT_RULES_PATH, loadRedactRules, type RedactRule } from "./rules.js"
 
@@ -141,33 +142,6 @@ export function redactText(text: string, rules?: readonly RedactRule[]): string 
  */
 let logger: Logger | undefined
 
-/**
- * Built-in, zero-I/O fallback scrubber used only when logging a redactor refusal while the
- * shared `redact-rules.tsv` itself is broken or unreadable (SRQ-RDC-002, SRQ-CLG-020).
- * Keeps the structural refusal reason readable in the archive without ever disabling redaction.
- */
-const FALLBACK_SCRUB_RULES: readonly { readonly pattern: RegExp; readonly replace: string }[] = [
-  { pattern: PRIVATE_KEY_BLOCK_PATTERN, replace: REDACTED },
-  { pattern: /\b(Bearer|Basic)[ \t]+[A-Za-z0-9._~+/=-]{8,}/gi, replace: `$1 ${REDACTED}` },
-  {
-    pattern: /\b(gh[pousr]_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16})\b/g,
-    replace: REDACTED,
-  },
-  { pattern: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, replace: REDACTED },
-  {
-    pattern: /(\b(?:password|passwd|secret|token|api[_-]?key)[ \t]*[=:][ \t]*['"]?)[^ \t\r\n,;'"`]+/gi,
-    replace: `$1${REDACTED}`,
-  },
-]
-
-function scrubFallbackText(text: string): string {
-  let out = text
-  for (const rule of FALLBACK_SCRUB_RULES) {
-    out = out.replace(rule.pattern, rule.replace)
-  }
-  return out
-}
-
 function scrubFallbackFields(fields: LogFields): LogFields {
   const copy: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(fields)) {
@@ -254,10 +228,25 @@ function redactValue(
   if (value instanceof Date) return value.toISOString()
   if (depth >= MAX_REDACT_DEPTH || seen.has(value)) return "[Circular]"
   seen.add(value)
-  if (Array.isArray(value)) return value.map((item) => redactValue(item, rules, seen, depth + 1))
-  const copy: Record<string, unknown> = {}
-  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-    copy[key] = isSensitiveKey(key) ? REDACTED : redactValue(entry, rules, seen, depth + 1)
+  try {
+    if (Array.isArray(value)) return value.map((item) => redactValue(item, rules, seen, depth + 1))
+    if (value instanceof Set) {
+      return Array.from(value, (item) => redactValue(item, rules, seen, depth + 1))
+    }
+    if (value instanceof Map) {
+      const copy: Record<string, unknown> = {}
+      for (const [rawKey, entry] of value.entries()) {
+        const key = String(rawKey)
+        copy[key] = isSensitiveKey(key) ? REDACTED : redactValue(entry, rules, seen, depth + 1)
+      }
+      return copy
+    }
+    const copy: Record<string, unknown> = {}
+    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+      copy[key] = isSensitiveKey(key) ? REDACTED : redactValue(entry, rules, seen, depth + 1)
+    }
+    return copy
+  } finally {
+    seen.delete(value)
   }
-  return copy
 }
