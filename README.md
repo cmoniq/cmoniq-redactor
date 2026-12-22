@@ -1,6 +1,26 @@
-# @cmoniq/cmoniq-redactor
+<!-- generated: public-kit.readme-header -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/lockup-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/lockup-light.svg" />
+    <img src="./assets/lockup-light.svg" alt="redactor by Cmoniq — Deterministic secret and personal-data redaction engine and rule set" width="760" height="110" />
+  </picture>
+</p>
 
-Scrub secrets and personal data across TypeScript, Python, and bash from one shared rule file — without ever printing the text that matched.
+<p align="center"><strong>Scrub secrets and personal data across TypeScript, Python, and bash from one shared rule file — without ever printing the text that matched.</strong></p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@cmoniq/cmoniq-redactor"><img src="https://img.shields.io/npm/v/%40cmoniq%2Fcmoniq-redactor?style=flat-square&amp;color=0EB39C&amp;label=npm" alt="npm version" /></a>
+  &nbsp;
+  <a href="https://github.com/cmoniq/cmoniq-redactor/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/cmoniq/cmoniq-redactor/ci.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="CI status" /></a>
+</p>
+
+<p align="center">
+  <a href="llms.txt"><strong><code>llms.txt</code> (For Agents)</strong></a>
+</p>
+<!-- /generated -->
+
+---
 
 `redactor` holds the shared 5-column TSV rule set (`redact-rules.tsv`) and fail-closed redaction and scanning engine used across the Cmoniq ecosystem. Reports and refusals name the rule, path, and line number — never the matched text.
 
