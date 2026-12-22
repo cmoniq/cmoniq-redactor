@@ -2,6 +2,16 @@
 
 All notable changes to `@cmoniq/cmoniq-redactor` are documented in this file.
 
+## 0.2.1 - 2026-12-22
+
+### changed
+
+- ship verbatim FSL-1.1-ALv2 LICENSE, align @cmoniq/cmoniq-logging to ^0.5.0, and add GitHub Actions OIDC publish workflow (SRQ-HRN-116, SRQ-HRN-117)
+
+### fixed
+
+- support --version and -V in the redactor CLI (SRQ-HRN-093)
+
 ## 0.2.0 - 2026-12-21
 
 ### Added
