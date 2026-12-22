@@ -1,4 +1,5 @@
-import { createLogger, type Logger } from "@cmoniq/cmoniq-logging"
+import { createLogger, defaultRedact, type LogEvent, type LogFields, type Logger } from "@cmoniq/cmoniq-logging"
+import { RefusalError } from "./refusal-message.js"
 import { REDACT_RULES_PATH, loadRedactRules, type RedactRule } from "./rules.js"
 
 export {
@@ -140,9 +141,67 @@ export function redactText(text: string, rules?: readonly RedactRule[]): string 
  */
 let logger: Logger | undefined
 
-/** The logger of the redactor: the fail-closed path writes the reason of its refusal through it. */
+/**
+ * Built-in, zero-I/O fallback scrubber used only when logging a redactor refusal while the
+ * shared `redact-rules.tsv` itself is broken or unreadable (SRQ-RDC-002, SRQ-CLG-020).
+ * Keeps the structural refusal reason readable in the archive without ever disabling redaction.
+ */
+const FALLBACK_SCRUB_RULES: readonly { readonly pattern: RegExp; readonly replace: string }[] = [
+  { pattern: PRIVATE_KEY_BLOCK_PATTERN, replace: REDACTED },
+  { pattern: /\b(Bearer|Basic)[ \t]+[A-Za-z0-9._~+/=-]{8,}/gi, replace: `$1 ${REDACTED}` },
+  {
+    pattern: /\b(gh[pousr]_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16})\b/g,
+    replace: REDACTED,
+  },
+  { pattern: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, replace: REDACTED },
+  {
+    pattern: /(\b(?:password|passwd|secret|token|api[_-]?key)[ \t]*[=:][ \t]*['"]?)[^ \t\r\n,;'"`]+/gi,
+    replace: `$1${REDACTED}`,
+  },
+]
+
+function scrubFallbackText(text: string): string {
+  let out = text
+  for (const rule of FALLBACK_SCRUB_RULES) {
+    out = out.replace(rule.pattern, rule.replace)
+  }
+  return out
+}
+
+function scrubFallbackFields(fields: LogFields): LogFields {
+  const copy: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(fields)) {
+    copy[key] = isSensitiveKey(key) ? REDACTED : typeof value === "string" ? scrubFallbackText(value) : value
+  }
+  return copy
+}
+
+function redactRefusalEvent(event: LogEvent): LogEvent {
+  try {
+    return defaultRedact(event)
+  } catch {
+    // Shared rule file itself broke; scrub with built-in patterns so RefusalError diagnostics survive.
+    return {
+      ...event,
+      message: scrubFallbackText(event.message),
+      ...(event.fields ? { fields: scrubFallbackFields(event.fields) } : {}),
+      ...(event.error
+        ? {
+            error: {
+              ...event.error,
+              message: scrubFallbackText(event.error.message),
+              ...(event.error.stack ? { stack: scrubFallbackText(event.error.stack) } : {}),
+              ...(event.error.cause ? { cause: scrubFallbackText(event.error.cause) } : {}),
+            },
+          }
+        : {}),
+    }
+  }
+}
+
+/** The logger of the redactor: writes fail-closed refusal diagnostics to the archive without stderr noise. */
 function getLogger(): Logger {
-  logger ??= createLogger({ name: "redactor" })
+  logger ??= createLogger({ name: "redactor", console: false, redact: redactRefusalEvent })
   return logger
 }
 
@@ -152,13 +211,23 @@ function getLogger(): Logger {
  * The reason of the refusal goes to the log of the redactor: a caller that only sees
  * `[REDACTION FAILED]` cannot tell a broken rule file from a rule that does not match.
  */
-export function redactTextSafe(text: string, rulesPath: string = REDACT_RULES_PATH): string {
+export function redactTextSafe(
+  text: string,
+  rulesPath: string = REDACT_RULES_PATH,
+  refusalLogger?: Pick<Logger, "warn">,
+): string {
   try {
     const rules = rulesPath === REDACT_RULES_PATH ? undefined : loadRedactRules(rulesPath)
     return redactText(text, rules)
   } catch (error) {
     const cause = error instanceof Error ? error : new Error(String(error))
-    getLogger().warn(cause, { event: "redactor.redaction.failed" })
+    // Only RefusalError is guaranteed free of caller text; unexpected errors log only their name.
+    const safeCause = cause instanceof RefusalError ? cause : new Error(cause.name || "Error")
+    try {
+      ;(refusalLogger ?? getLogger()).warn(safeCause, { event: "redactor.redaction.failed" })
+    } catch {
+      // Fail-closed: never throw from redactTextSafe even if refusal logging fails.
+    }
     return REDACTION_FAILED
   }
 }

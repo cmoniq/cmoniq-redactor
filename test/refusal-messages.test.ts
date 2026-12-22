@@ -76,6 +76,15 @@ test("TST-RDC-002: the refusal of a broken rule file names the file, the line an
       errorMessageOf(() => loadRulesFromFile(emptySecret)),
       /the rule "broken-rule" has an empty secret pattern\./,
     )
+
+    const singleColumn = join(dir, "single-column.tsv")
+    const leakedPattern = "([unclosed-secret-pattern"
+    writeFileSync(singleColumn, `spaced-rule i ${leakedPattern} [A-Z]+\n`, "utf8")
+    const singleColMsg = errorMessageOf(() => loadRulesFromFile(singleColumn))
+    assert.match(singleColMsg, /^ERROR: the rule file was not loaded\./)
+    assert.match(singleColMsg, new RegExp(`The rule file ${singleColumn} has a rule on line 1`))
+    assert.match(singleColMsg, /has 1 column instead of 5\./)
+    assert.equal(singleColMsg.includes(leakedPattern), false, "single-column broken line must not echo pattern text")
   })
 })
 
@@ -97,7 +106,7 @@ test("TST-RDC-002: the refusal of a rule file that cannot be read names the file
     const missing = join(dir, "missing.tsv")
     const message = errorMessageOf(() => loadRulesFromFile(missing))
     assert.match(message, /^ERROR: the rule file was not read\./)
-    assert.match(message, new RegExp(`The rule file ${missing} could not be read`))
+    assert.match(message, new RegExp(`The rule file ${missing} could not be read: .*(ENOENT|no such file or directory)`, "i"))
     assert.match(message, /^A rule holds five tab-separated columns: name, flags, before, secret and after\./m)
   })
 })

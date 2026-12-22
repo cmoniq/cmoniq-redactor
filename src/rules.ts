@@ -20,12 +20,33 @@ export interface RedactRule {
   readonly afterGroup: number
 }
 
-/** Counts capturing groups in a regex pattern string. */
+/** Matches a plain rule identifier (no whitespace or regex syntax) safe to quote in refusals. */
+const SAFE_RULE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
+
+/** Matches a short flag token safe to quote in refusals without echoing shifted patterns. */
+const SAFE_FLAG_TOKEN = /^[A-Za-z0-9_-]{0,8}$/
+
+function formatRuleSubject(rawName: string): string {
+  return SAFE_RULE_NAME.test(rawName) ? `the rule "${rawName}"` : "the rule"
+}
+
+/** Counts capturing groups in a regex pattern string, ignoring `(` inside `[...]` classes. */
 export function countGroups(pattern: string): number {
   let count = 0
+  let inClass = false
   for (let i = 0; i < pattern.length; i += 1) {
-    if (pattern[i] === "\\") i += 1
-    else if (pattern[i] === "(") count += 1
+    const ch = pattern[i]
+    if (ch === "\\") {
+      i += 1
+    } else if (inClass) {
+      if (ch === "]") inClass = false
+    } else if (ch === "[") {
+      inClass = true
+      if (pattern[i + 1] === "^") i += 1
+      if (pattern[i + 1] === "]") i += 1
+    } else if (ch === "(") {
+      count += 1
+    }
   }
   return count
 }
@@ -78,25 +99,27 @@ export function loadRulesFromFile(filePath: string): RedactRule[] {
     if (line.trim() === "" || line.startsWith("#")) continue
     const columns = line.split("\t")
     if (columns.length !== 5) {
-      throw ruleFileRefusal(
-        filePath,
-        lineNumber,
-        `the rule "${columns[0]}" has ${columns.length} columns instead of 5`,
-      )
+      const unit = columns.length === 1 ? "column" : "columns"
+      const detail =
+        columns.length >= 2 && SAFE_RULE_NAME.test(columns[0])
+          ? `the rule "${columns[0]}" has ${columns.length} ${unit} instead of 5`
+          : `the line has ${columns.length} ${unit} instead of 5`
+      throw ruleFileRefusal(filePath, lineNumber, detail)
     }
     const [name, flags, before, valuePattern, after] = columns
     if (name.trim() === "") {
       throw ruleFileRefusal(filePath, lineNumber, "the rule has an empty name")
     }
     if (flags !== "-" && flags !== "i") {
+      const shownFlags = SAFE_FLAG_TOKEN.test(flags) ? `"${flags}"` : "an invalid value"
       throw ruleFileRefusal(
         filePath,
         lineNumber,
-        `the rule "${name}" has the flags "${flags}", which are neither "-" nor "i"`,
+        `${formatRuleSubject(name)} has the flags ${shownFlags}, which are neither "-" nor "i"`,
       )
     }
     if (valuePattern === "") {
-      throw ruleFileRefusal(filePath, lineNumber, `the rule "${name}" has an empty secret pattern`)
+      throw ruleFileRefusal(filePath, lineNumber, `${formatRuleSubject(name)} has an empty secret pattern`)
     }
     let pattern: RegExp
     try {
@@ -105,7 +128,7 @@ export function loadRulesFromFile(filePath: string): RedactRule[] {
       throw ruleFileRefusal(
         filePath,
         lineNumber,
-        `the rule "${name}" has a pattern that is not a valid regular expression: ${regexReason(error)}`,
+        `${formatRuleSubject(name)} has a pattern that is not a valid regular expression: ${regexReason(error)}`,
       )
     }
     rules.push({

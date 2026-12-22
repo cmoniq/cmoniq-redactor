@@ -1,8 +1,10 @@
 import assert from "node:assert/strict"
-import { writeFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
+import { spawnSync } from "node:child_process"
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { after, test } from "node:test"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import {
   REDACTED,
   REDACTION_FAILED,
@@ -90,4 +92,62 @@ test("TST-RDC-002: the fail-closed path writes the reason of its refusal to the 
   assert.match(archive, /event=redactor\.redaction\.failed/)
   assert.match(archive, /err\.name=RefusalError/)
   assert.match(archive, /err\.message=.*redact-rules\.tsv/)
+})
+
+test("TST-RDC-002: broken shared redact-rules.tsv preserves RefusalError reason in archive and emits no stderr WARN", () => {
+  const packageRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
+  const workspaceRoot = dirname(packageRoot)
+  const sandbox = mkdtempSync(join(tmpdir(), "redactor-broken-shared-"))
+  const logs = join(sandbox, "logs")
+  try {
+    const redactorCopy = join(sandbox, "redactor")
+    const loggingCopy = join(sandbox, "cmon-logging")
+    mkdirSync(join(redactorCopy, "node_modules", "@cmoniq"), { recursive: true })
+    mkdirSync(logs, { recursive: true })
+    cpSync(join(packageRoot, "package.json"), join(redactorCopy, "package.json"))
+    cpSync(join(packageRoot, "dist"), join(redactorCopy, "dist"), { recursive: true })
+    // Corrupt the shared rule file that both redactor and sibling cmon-logging resolve in monorepo layout.
+    writeFileSync(join(redactorCopy, "redact-rules.tsv"), "broken-shared-rule\tonly-two-cols\n", "utf8")
+
+    cpSync(join(workspaceRoot, "cmon-logging", "package.json"), join(loggingCopy, "package.json"))
+    cpSync(join(workspaceRoot, "cmon-logging", "dist"), join(loggingCopy, "dist"), { recursive: true })
+    symlinkSync(loggingCopy, join(redactorCopy, "node_modules", "@cmoniq", "cmoniq-logging"), "dir")
+
+    const entryUrl = pathToFileURL(join(redactorCopy, "dist", "src", "index.js")).href
+    const secret = "sk-neverleak1234567890abcdef"
+    const script = [
+      `import { redactTextSafe } from ${JSON.stringify(entryUrl)};`,
+      `process.stdout.write(redactTextSafe(${JSON.stringify(`token=${secret}`)}));`,
+    ].join("\n")
+    const res = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
+      encoding: "utf8",
+      env: { ...process.env, CMON_LOG_DIR: logs },
+    })
+    assert.equal(res.status, 0, res.stderr)
+    assert.equal(res.stdout, REDACTION_FAILED)
+    assert.equal(res.stderr, "", "redactTextSafe must not emit undocumented stderr WARN lines")
+
+    const files = readdirSync(logs).filter((name) => /_redactor(?:_WARN)?\.log$/.test(name))
+    assert.equal(files.length, 1, `expected one finalized redactor archive, found: ${readdirSync(logs).join(", ")}`)
+    const archive = readFileSync(join(logs, files[0]), "utf8")
+    assert.equal(archive.includes(secret), false, "unredacted text must never reach archive")
+    assert.match(archive, /event=redactor\.redaction\.failed/)
+    assert.match(archive, /err\.name=RefusalError/)
+    assert.match(archive, /err\.message=.*redact-rules\.tsv/)
+    assert.match(archive, /has 2 columns instead of 5/)
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true })
+  }
+})
+
+test("TST-RDC-002: redactTextSafe still returns [REDACTION FAILED] if refusal logging throws", () => {
+  const throwingLogger = {
+    warn() {
+      throw new Error("simulated logger sink crash")
+    },
+  }
+  assert.equal(
+    redactTextSafe("secret=never-leak-this", "/nonexistent/redact-rules.tsv", throwingLogger),
+    REDACTION_FAILED,
+  )
 })
