@@ -10,7 +10,7 @@ Scrub secrets and personal data across TypeScript, Python, and bash from one sha
 npm install @cmoniq/cmoniq-redactor
 ```
 
-Requires Node.js >= 20.
+Requires Node.js >= 22.
 
 ## Usage
 
