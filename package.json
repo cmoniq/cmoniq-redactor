@@ -16,7 +16,7 @@
   "main": "./dist/src/index.js",
   "types": "./dist/src/index.d.ts",
   "bin": {
-    "redactor": "./dist/src/cli.js"
+    "redactor": "dist/src/cli.js"
   },
   "files": [
     "dist/src",
