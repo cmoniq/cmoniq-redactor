@@ -1,6 +1,16 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { after, test } from "node:test"
@@ -130,7 +140,8 @@ test("TST-RDC-002: the fail-closed path writes the reason of its refusal to the 
 
 test("TST-RDC-002: broken shared redact-rules.tsv preserves RefusalError reason in archive and emits no stderr WARN", () => {
   const packageRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
-  const workspaceRoot = dirname(packageRoot)
+  let loggingRoot = dirname(fileURLToPath(import.meta.resolve("@cmoniq/cmoniq-logging")))
+  while (!existsSync(join(loggingRoot, "package.json"))) loggingRoot = dirname(loggingRoot)
   const sandbox = mkdtempSync(join(tmpdir(), "redactor-broken-shared-"))
   const logs = join(sandbox, "logs")
   try {
@@ -143,8 +154,8 @@ test("TST-RDC-002: broken shared redact-rules.tsv preserves RefusalError reason 
     // Corrupt the shared rule file that both redactor and sibling cmon-logging resolve in monorepo layout.
     writeFileSync(join(redactorCopy, "redact-rules.tsv"), "broken-shared-rule\tonly-two-cols\n", "utf8")
 
-    cpSync(join(workspaceRoot, "cmon-logging", "package.json"), join(loggingCopy, "package.json"))
-    cpSync(join(workspaceRoot, "cmon-logging", "dist"), join(loggingCopy, "dist"), { recursive: true })
+    cpSync(join(loggingRoot, "package.json"), join(loggingCopy, "package.json"))
+    cpSync(join(loggingRoot, "dist"), join(loggingCopy, "dist"), { recursive: true })
     symlinkSync(loggingCopy, join(redactorCopy, "node_modules", "@cmoniq", "cmoniq-logging"), "dir")
 
     const entryUrl = pathToFileURL(join(redactorCopy, "dist", "src", "index.js")).href

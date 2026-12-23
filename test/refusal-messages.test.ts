@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { cpSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
@@ -149,7 +149,8 @@ test("TST-RDC-003: the refusal of the command line does not echo a secret that w
 
 test("TST-RDC-003: CLI refusal still scrubs a secret in an unknown flag when shared redact-rules.tsv is broken", () => {
   const packageRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
-  const workspaceRoot = dirname(packageRoot)
+  let loggingRoot = dirname(fileURLToPath(import.meta.resolve("@cmoniq/cmoniq-logging")))
+  while (!existsSync(join(loggingRoot, "package.json"))) loggingRoot = dirname(loggingRoot)
   withTempDir("redactor-cli-broken-rules-", (dir) => {
     const redactorCopy = join(dir, "redactor")
     const loggingCopy = join(dir, "cmon-logging")
@@ -157,8 +158,8 @@ test("TST-RDC-003: CLI refusal still scrubs a secret in an unknown flag when sha
     cpSync(join(packageRoot, "package.json"), join(redactorCopy, "package.json"))
     cpSync(join(packageRoot, "dist"), join(redactorCopy, "dist"), { recursive: true })
     writeFileSync(join(redactorCopy, "redact-rules.tsv"), "broken-shared-rule\tonly-two-cols\n", "utf8")
-    cpSync(join(workspaceRoot, "cmon-logging", "package.json"), join(loggingCopy, "package.json"))
-    cpSync(join(workspaceRoot, "cmon-logging", "dist"), join(loggingCopy, "dist"), { recursive: true })
+    cpSync(join(loggingRoot, "package.json"), join(loggingCopy, "package.json"))
+    cpSync(join(loggingRoot, "dist"), join(loggingCopy, "dist"), { recursive: true })
     symlinkSync(loggingCopy, join(redactorCopy, "node_modules", "@cmoniq", "cmoniq-logging"), "dir")
 
     const secret = "ghp_0123456789abcdef0123456789abcd"
