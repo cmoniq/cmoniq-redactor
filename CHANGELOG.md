@@ -2,6 +2,17 @@
 
 All notable changes to `@cmoniq/cmoniq-redactor` are documented in this file.
 
+## 0.2.4 - 2026-12-23
+
+### Fixed
+
+- Move the PEM private-key header rule into the shared `redact-rules.tsv` rule set and enforce the depth-4 nested redaction boundary.
+- Scrub sensitive values from scan finding paths and isolate alternation groups in `valuePattern` rules across implementations.
+
+### Documentation
+
+- Clarify the `MAX_REDACT_DEPTH = 4` boundary, regex capture-group counting, and shared rule-file entries in `README.md`.
+
 ## 0.2.3 - 2026-12-22
 
 ### Added
