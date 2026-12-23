@@ -48,12 +48,12 @@ const findings = scanText(rawLine) // [{ rule, line }] — never includes matche
 | Export | Purpose |
 | :--- | :--- |
 | `redactText(text, rules?)` | Redact private keys and every pattern in the shared rule file with `[REDACTED]` |
-| `redactTextSafe(text, rulesPath?)` | Fail-closed wrapper returning `[REDACTION FAILED]` and logging the reason via `cmon-logging` when a rule file breaks |
-| `redactObject(value, rules?)` | Deeply redact sensitive keys and inline values in structured objects (`[Circular]` past depth 4) |
+| `redactTextSafe(text, rulesPath?, refusalLogger?)` | Fail-closed wrapper returning `[REDACTION FAILED]` and logging the reason via `cmon-logging` when a rule file breaks; `refusalLogger` writes the refusal somewhere else |
+| `redactObject(value, rules?)` | Deeply redact sensitive keys and inline values in structured objects (`[Circular]` past depth 4); a `Map` becomes a plain object and a `Set` an array |
 | `scanText(text, rules?)` | Return `ScanFinding[]` (`{ rule, line }`) without ever returning matched text |
 | `loadRedactRules(path?)` | Load and strictly validate the bundled shared rule file (`REDACT_RULES_PATH`) |
 | `loadRulesFromFile(path)` | Load and strictly validate any 5-column TSV rule file |
-| `countGroups(pattern)` | Count capturing groups in a rule regex pattern (ignoring `(` inside `[...]`) |
+| `countGroups(pattern)` | Count capturing groups in a rule regex pattern: a `(` inside `[...]` and a non-capturing or lookbehind group do not count, a named group does |
 | `isSensitiveKey(key)` | Return `true` when a field key contains a sensitive word or adjacent pair (`api` + `key`, `private` + `key`, etc.) |
 | `splitKeyWords(key)` | Split camelCase, snake_case, and kebab-case field keys into lowercase words |
 | `REDACT_RULES_PATH` | Absolute path to the shared `redact-rules.tsv` rule file |
@@ -79,6 +79,8 @@ redactor scan ./src --extra-rules ./private.tsv    # merge extra 5-column TSV ru
 ## Shared rule file (`redact-rules.tsv`)
 
 Each non-comment line holds five tab-separated columns: `name`, `flags` (`-` or `i`), `before`, `secret`, and `after`. Matches are replaced with `before + [REDACTED] + after`. Patterns stick to the portable ERE subset shared by JavaScript, Python, and GNU `sed -E`, and any unreadable or malformed rule file fails closed with the file path, line number, and rule name.
+
+TypeScript, Python and bash read this one file and write the same text for it, so the columns keep two rules: the `secret` column holds one pattern — an alternation in it is written inside a group — and no column holds a `(?)` group, which GNU `sed -E` cannot compile.
 
 <!-- generated: public-kit.readme-footer -->
 ## Documentation

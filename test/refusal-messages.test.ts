@@ -1,11 +1,11 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { cpSync, existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
+import { cpSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import { loadRulesFromFile } from "../src/index.js"
-import { errorMessageOf, runRedactorCli, withTempDir } from "./helpers.js"
+import { cmonLoggingRoot, errorMessageOf, runRedactorCli, withTempDir } from "./helpers.js"
 
 test("TST-RDC-003: the refusal of a command line names the word that was given and the way out", () => {
   const noCommand = runRedactorCli([])
@@ -149,8 +149,7 @@ test("TST-RDC-003: the refusal of the command line does not echo a secret that w
 
 test("TST-RDC-003: CLI refusal still scrubs a secret in an unknown flag when shared redact-rules.tsv is broken", () => {
   const packageRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
-  let loggingRoot = dirname(fileURLToPath(import.meta.resolve("@cmoniq/cmoniq-logging")))
-  while (!existsSync(join(loggingRoot, "package.json"))) loggingRoot = dirname(loggingRoot)
+  const loggingRoot = cmonLoggingRoot()
   withTempDir("redactor-cli-broken-rules-", (dir) => {
     const redactorCopy = join(dir, "redactor")
     const loggingCopy = join(dir, "cmon-logging")

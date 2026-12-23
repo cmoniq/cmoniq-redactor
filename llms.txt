@@ -8,10 +8,11 @@ Deterministic sensitive-data redaction engine, shared 5-column TSV rule set, and
 - [README](README.md): Install, TypeScript API, shared rule file format, CLI usage, and exit codes.
 
 ## TypeScript API
-- `redactText(text, rules?)`, `redactTextSafe(text, rulesPath?)`: Redact secrets and personal data in text (fail-closed `[REDACTION FAILED]` wrapper logs via `cmon-logging`).
-- `redactObject(value, rules?)`: Deeply redact sensitive keys and inline values in structured objects.
+- `redactText(text, rules?)`, `redactTextSafe(text, rulesPath?, refusalLogger?)`: Redact secrets and personal data in text (fail-closed `[REDACTION FAILED]` wrapper logs via `cmon-logging`).
+- `redactObject(value, rules?)`: Deeply redact sensitive keys and inline values in structured objects (a `Map` becomes a plain object, a `Set` an array).
 - `scanText(text, rules?)`: Return rule names and 1-based line numbers without matched text.
-- `loadRedactRules(path?)`, `loadRulesFromFile(path)`: Load and strictly validate 5-column TSV rules.
+- `loadRedactRules(path?)`, `loadRulesFromFile(path)`: Load and strictly validate 5-column TSV rules; `REDACT_RULES_PATH` is the path of the shared rule file.
+- `countGroups(pattern)`: Count capturing groups of a rule pattern, the way the rule file names the group of its after column.
 - `isSensitiveKey(key)`, `splitKeyWords(key)`: Inspect structured field keys by word boundaries.
 
 ## CLI commands

@@ -2,7 +2,6 @@ import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import {
   cpSync,
-  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -26,6 +25,7 @@ import {
   redactText,
   redactTextSafe,
 } from "../src/index.js"
+import { cmonLoggingRoot, sharedExamples } from "./helpers.js"
 
 /** The folder that holds the archive of this run: the logger of the redactor writes there. */
 const archiveDir = mkdtempSync(join(tmpdir(), "redactor-archive-"))
@@ -34,6 +34,16 @@ process.env.CMON_LOG_DIR = archiveDir
 after(() => {
   delete process.env.CMON_LOG_DIR
   rmSync(archiveDir, { recursive: true, force: true })
+})
+
+/** The shared example suite, read once: every language of the ecosystem runs it. */
+const SHARED_EXAMPLES = sharedExamples()
+
+test("TST-RDC-001: the redactor writes every shared example as the shared rule file says", { skip: SHARED_EXAMPLES.length === 0 ? "the shared example suite lives with the source of cmon-logging and is not part of a published install" : false }, () => {
+  assert.ok(SHARED_EXAMPLES.length > 10, "the shared example suite must hold more than ten examples")
+  for (const { input, expected } of SHARED_EXAMPLES) {
+    assert.equal(redactText(input), expected, `input: ${input}`)
+  }
 })
 
 test("TST-RDC-001: redacts secrets and personal data consistently from shared rule file", () => {
@@ -140,8 +150,7 @@ test("TST-RDC-002: the fail-closed path writes the reason of its refusal to the 
 
 test("TST-RDC-002: broken shared redact-rules.tsv preserves RefusalError reason in archive and emits no stderr WARN", () => {
   const packageRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
-  let loggingRoot = dirname(fileURLToPath(import.meta.resolve("@cmoniq/cmoniq-logging")))
-  while (!existsSync(join(loggingRoot, "package.json"))) loggingRoot = dirname(loggingRoot)
+  const loggingRoot = cmonLoggingRoot()
   const sandbox = mkdtempSync(join(tmpdir(), "redactor-broken-shared-"))
   const logs = join(sandbox, "logs")
   try {

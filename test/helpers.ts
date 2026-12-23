@@ -8,13 +8,44 @@
 
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { mkdtempSync, rmSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
 /** The command line of the redactor under test. */
 export const CLI_PATH = fileURLToPath(new URL("../src/cli.js", import.meta.url))
+
+/**
+ * The root of the cmon-logging package that the redactor depends on.
+ *
+ * The package is a workspace sibling in the monorepo and an installed dependency in a published
+ * install; its root is the directory that holds its package.json, found by walking up from the
+ * module that was resolved.
+ */
+export function cmonLoggingRoot(): string {
+  let root = dirname(fileURLToPath(import.meta.resolve("@cmoniq/cmoniq-logging")))
+  while (!existsSync(join(root, "package.json"))) root = dirname(root)
+  return root
+}
+
+/**
+ * The shared example suite: the inputs and the text that every language writes for them.
+ *
+ * The suite lives with the source of cmon-logging, so a published install of the redactor alone
+ * does not carry it; the suite is then empty and the test that reads it says so.
+ */
+export function sharedExamples(): { input: string; expected: string }[] {
+  const suitePath = join(cmonLoggingRoot(), "test", "redact-examples.tsv")
+  if (!existsSync(suitePath)) return []
+  return readFileSync(suitePath, "utf8")
+    .split("\n")
+    .filter((line) => line.trim() !== "" && !line.startsWith("#"))
+    .map((line) => {
+      const [input, expected] = line.split("\t")
+      return { input, expected }
+    })
+}
 
 /** A directory that lives until the body is done, and that the body may write into. */
 export function withTempDir<T>(prefix: string, body: (dir: string) => T): T {
