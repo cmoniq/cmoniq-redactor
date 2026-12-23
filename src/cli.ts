@@ -44,20 +44,30 @@ function loadAllRules(extraRulePaths: readonly string[]): RedactRule[] {
   return rules
 }
 
-function printReport(json: boolean, scannedFiles: number, findings: readonly ScanFinding[]): void {
+function printReport(
+  json: boolean,
+  scannedFiles: number,
+  findings: readonly ScanFinding[],
+  rules: readonly RedactRule[],
+): void {
   const ok = findings.length === 0
+  const safeFindings = findings.map((finding) =>
+    finding.path === undefined
+      ? finding
+      : { ...finding, path: hideSensitiveData(finding.path, rules) },
+  )
   if (json) {
-    process.stdout.write(`${JSON.stringify({ ok, scannedFiles, findings })}\n`)
+    process.stdout.write(`${JSON.stringify({ ok, scannedFiles, findings: safeFindings })}\n`)
     return
   }
   if (ok) {
     process.stdout.write(`clean: scanned ${scannedFiles} file(s), 0 findings\n`)
     return
   }
-  for (const finding of findings) {
+  for (const finding of safeFindings) {
     process.stdout.write(`${finding.path ?? "<text>"}:${finding.line}: ${finding.rule}\n`)
   }
-  process.stdout.write(`found ${findings.length} finding(s) in ${scannedFiles} scanned file(s)\n`)
+  process.stdout.write(`found ${safeFindings.length} finding(s) in ${scannedFiles} scanned file(s)\n`)
 }
 
 /**
@@ -136,7 +146,7 @@ export function runCli(argv: readonly string[]): number {
       findings.push(...result.findings)
     }
 
-    printReport(parsed.json, scannedFiles, findings)
+    printReport(parsed.json, scannedFiles, findings, rules)
     return findings.length === 0 ? 0 : 1
   } catch (error) {
     reportFailure(error, rules)

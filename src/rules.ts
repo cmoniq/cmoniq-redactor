@@ -30,7 +30,7 @@ function formatRuleSubject(rawName: string): string {
   return SAFE_RULE_NAME.test(rawName) ? `the rule "${rawName}"` : "the rule"
 }
 
-/** Counts capturing groups in a regex pattern string, ignoring `(` inside `[...]` classes. */
+/** Counts capturing groups in a regex pattern string, ignoring `(` inside `[...]` classes and non-capturing `(?...)` groups. */
 export function countGroups(pattern: string): number {
   let count = 0
   let inClass = false
@@ -45,7 +45,11 @@ export function countGroups(pattern: string): number {
       if (pattern[i + 1] === "^") i += 1
       if (pattern[i + 1] === "]") i += 1
     } else if (ch === "(") {
-      count += 1
+      if (pattern[i + 1] !== "?") {
+        count += 1
+      } else if (pattern[i + 2] === "<" && pattern[i + 3] !== "=" && pattern[i + 3] !== "!") {
+        count += 1
+      }
     }
   }
   return count
@@ -123,7 +127,7 @@ export function loadRulesFromFile(filePath: string): RedactRule[] {
     }
     let pattern: RegExp
     try {
-      pattern = new RegExp(`(${before})${valuePattern}(${after})`, flags === "i" ? "gi" : "g")
+      pattern = new RegExp(`(${before})(?:${valuePattern})(${after})`, flags === "i" ? "gi" : "g")
     } catch (error) {
       throw ruleFileRefusal(
         filePath,

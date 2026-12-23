@@ -8,8 +8,10 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import {
   REDACTED,
   REDACTION_FAILED,
+  countGroups,
   isSensitiveKey,
   loadRedactRules,
+  loadRulesFromFile,
   redactObject,
   redactText,
   redactTextSafe,
@@ -182,4 +184,30 @@ test("TST-RDC-002: redactTextSafe still returns [REDACTION FAILED] if refusal lo
     redactTextSafe("secret=never-leak-this", "/nonexistent/redact-rules.tsv", throwingLogger),
     REDACTION_FAILED,
   )
+})
+
+test("TST-RDC-001: loadRulesFromFile isolates valuePattern alternation and countGroups ignores char-class and non-capturing groups", () => {
+  assert.equal(countGroups("[(]"), 0)
+  assert.equal(countGroups("(?:foo|bar)"), 0)
+  assert.equal(countGroups("(?<=pre)(cap)"), 1)
+  assert.equal(countGroups("(?<tok>cap)"), 1)
+
+  const dir = mkdtempSync(join(tmpdir(), "redactor-rule-groups-"))
+  try {
+    const altFile = join(dir, "alt.tsv")
+    writeFileSync(altFile, "alt-secret\t-\tpre=\talpha_secret|beta_secret\t;end\n", "utf8")
+    const altRules = loadRulesFromFile(altFile)
+    assert.equal(redactText("pre=alpha_secret;end", altRules), `pre=${REDACTED};end`)
+    assert.equal(redactText("pre=beta_secret;end", altRules), `pre=${REDACTED};end`)
+
+    const clsFile = join(dir, "cls.tsv")
+    writeFileSync(clsFile, "cls-secret\t-\t[(]\tSECRET_TOKEN\t;tail\n", "utf8")
+    assert.equal(redactText("x(SECRET_TOKEN;tail", loadRulesFromFile(clsFile)), `x(${REDACTED};tail`)
+
+    const nonCapFile = join(dir, "noncap.tsv")
+    writeFileSync(nonCapFile, "noncap-secret\t-\t(?:pre=)\t(?:foo_secret|bar_secret)\t;tail\n", "utf8")
+    assert.equal(redactText("pre=bar_secret;tail", loadRulesFromFile(nonCapFile)), `pre=${REDACTED};tail`)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

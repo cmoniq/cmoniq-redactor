@@ -273,3 +273,41 @@ test("TST-RDC-003: CLI fails closed with exit 2 on usage, missing inputs, or mal
     assert.equal(runRedactorCli(["scan", cleanFile, "--extra-rules", malformedRules]).status, 2)
   })
 })
+
+test("TST-RDC-003: CLI scan report scrubs matched secrets inside finding.path in text, --json, and --tarball output", () => {
+  withTempDir("redactor-secret-path-", (dir) => {
+    const secretVal = "sk-synthetic98765432109876543210"
+    const customSecret = "SYNTHETIC_PATH_TOKEN_7788"
+    const extraRules = join(dir, "extra.tsv")
+    writeFileSync(extraRules, "custom-path-tag\t-\t\t\\bSYNTHETIC_PATH_TOKEN_[0-9]+\\b\t\n", "utf8")
+
+    const scanDir = join(dir, "target")
+    mkdirSync(scanDir, { recursive: true })
+    writeFileSync(join(scanDir, `${secretVal}.ts`), `const k = "${secretVal}"\n`, "utf8")
+    writeFileSync(join(scanDir, `${customSecret}.js`), `// ${customSecret}\n`, "utf8")
+
+    for (const args of [
+      ["scan", scanDir, "--extra-rules", extraRules, "--json"],
+      ["scan", scanDir, "--extra-rules", extraRules],
+    ]) {
+      const res = runRedactorCli(args)
+      assert.equal(res.status, 1)
+      assert.equal(res.stdout.includes(secretVal), false, `secret leaked in stdout for ${args.join(" ")}`)
+      assert.equal(res.stdout.includes(customSecret), false, `extra-rule secret leaked in stdout for ${args.join(" ")}`)
+      assert.equal(res.stderr.includes(secretVal), false)
+      assert.match(res.stdout, /\[REDACTED\]/)
+    }
+
+    const pkgDir = join(dir, "pkg-root")
+    mkdirSync(join(pkgDir, "package"), { recursive: true })
+    writeFileSync(join(pkgDir, "package", `${secretVal}.ts`), `const k = "${secretVal}"\n`, "utf8")
+    const tgz = join(dir, "secret-path.tgz")
+    execFileSync("tar", ["-czf", tgz, "-C", pkgDir, "package"])
+
+    const tarRes = runRedactorCli(["scan", "--tarball", tgz, "--json"])
+    assert.equal(tarRes.status, 1)
+    assert.equal(tarRes.stdout.includes(secretVal), false, "secret in tarball member path leaked in stdout")
+    const tarReport = JSON.parse(tarRes.stdout) as { findings: Array<{ path: string; rule: string; line: number }> }
+    assert.deepEqual(tarReport.findings, [{ rule: "known-key", line: 1, path: "package/[REDACTED].ts" }])
+  })
+})
