@@ -2,6 +2,12 @@
 
 All notable changes to `@cmoniq/cmoniq-redactor` are documented in this file.
 
+## 0.2.5 - 2026-12-23
+
+### Changed
+
+- Update `@cmoniq/cmoniq-logging` dependency range to `^0.7.0`.
+
 ## 0.2.4 - 2026-12-23
 
 ### Fixed
