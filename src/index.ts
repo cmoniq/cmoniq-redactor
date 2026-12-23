@@ -54,8 +54,10 @@ export interface ScanFinding {
 /**
  * The type of a PEM private key - RSA, EC, OPENSSH - between the marker and the key word.
  *
- * A private key spans several lines, which the shared rule file cannot express, so the syntax
- * of the key lives here.
+ * Single-line PEM headers live in `redact-rules.tsv` (`private-key`) so every supported language
+ * and `scanText` match them from the shared rule file. Full multi-line PEM blocks span several
+ * lines, which GNU `sed -E` cannot express in the TSV format, so `redactText` additionally
+ * collapses complete multi-line private key blocks here (SRQ-RDC-001).
  */
 const PRIVATE_KEY_TYPE = "[A-Z0-9 ]*"
 
@@ -64,9 +66,6 @@ const PRIVATE_KEY_HEADER = `-----BEGIN ${PRIVATE_KEY_TYPE}PRIVATE KEY-----`
 
 /** The footer line that ends a PEM private key block. */
 const PRIVATE_KEY_FOOTER = `-----END ${PRIVATE_KEY_TYPE}PRIVATE KEY-----`
-
-/** The header of a PEM private key, matched inside a single line. */
-const PRIVATE_KEY_HEADER_PATTERN = new RegExp(PRIVATE_KEY_HEADER)
 
 /** The whole block of a PEM private key: the header, the base64 body and the footer. */
 const PRIVATE_KEY_BLOCK_PATTERN = new RegExp(
@@ -112,9 +111,6 @@ export function scanText(text: string, rules?: readonly RedactRule[]): ScanFindi
   for (let i = 0; i < lines.length; i += 1) {
     const lineText = lines[i]
     const lineNumber = i + 1
-    if (PRIVATE_KEY_HEADER_PATTERN.test(lineText)) {
-      findings.push({ rule: "private-key", line: lineNumber })
-    }
     for (const matcher of matchers) {
       if (matcher.regex.test(lineText)) {
         findings.push({ rule: matcher.name, line: lineNumber })

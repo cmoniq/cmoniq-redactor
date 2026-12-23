@@ -49,7 +49,7 @@ const findings = scanText(rawLine) // [{ rule, line }] — never includes matche
 | :--- | :--- |
 | `redactText(text, rules?)` | Redact private keys and every pattern in the shared rule file with `[REDACTED]` |
 | `redactTextSafe(text, rulesPath?, refusalLogger?)` | Fail-closed wrapper returning `[REDACTION FAILED]` and logging the reason via `cmon-logging` when a rule file breaks; `refusalLogger` writes the refusal somewhere else |
-| `redactObject(value, rules?)` | Deeply redact sensitive keys and inline values in structured objects (`[Circular]` past depth 4); a `Map` becomes a plain object and a `Set` an array |
+| `redactObject(value, rules?)` | Deeply redact sensitive keys and inline values in structured objects (`[Circular]` at depth 4 and deeper); a `Map` becomes a plain object and a `Set` an array |
 | `scanText(text, rules?)` | Return `ScanFinding[]` (`{ rule, line }`) without ever returning matched text |
 | `loadRedactRules(path?)` | Load and strictly validate the bundled shared rule file (`REDACT_RULES_PATH`) |
 | `loadRulesFromFile(path)` | Load and strictly validate any 5-column TSV rule file |

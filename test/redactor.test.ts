@@ -98,12 +98,59 @@ test("TST-RDC-001: a field whose key names a secret or a personal datum is hidde
     password: "hunter2",
     email: "alice",
     homeAddress: "Elm Street 1",
+    postalAddress: "Main Road 9",
+    name: "redactor",
     count: 3,
   }) as Record<string, unknown>
   assert.equal(obj.password, REDACTED)
   assert.equal(obj.email, REDACTED)
   assert.equal(obj.homeAddress, REDACTED)
+  assert.equal(obj.postalAddress, REDACTED)
+  assert.equal(obj.name, "redactor", "generic name keys stay readable")
   assert.equal(obj.count, 3)
+})
+
+test("TST-RDC-001: redacts single-line PEM headers via shared rules and collapses multi-line PEM blocks", () => {
+  const rules = loadRedactRules()
+  assert.ok(
+    rules.some((rule) => rule.name === "private-key"),
+    "private-key single-line header rule lives in shared redact-rules.tsv",
+  )
+
+  const header = "-----BEGIN " + "RSA PRIVATE KEY-----"
+  const footer = "-----END " + "RSA PRIVATE KEY-----"
+  assert.equal(redactText(`saw ${header}`), `saw ${REDACTED}`)
+  assert.equal(
+    redactText(`before\n${header}\nMIIEvQIBADANBgkqhkiG9w0BAQE\n${footer}\nafter`),
+    `before\n${REDACTED}\nafter`,
+  )
+})
+
+test("TST-RDC-001: redactObject bounds recursion at MAX_REDACT_DEPTH = 4 with [Circular]", () => {
+  const nested = {
+    level1: {
+      level2: {
+        level3: {
+          noteLeaf: "password=visible-at-depth-3",
+          level4: {
+            deepKey: "stopped-at-depth-4",
+          },
+        },
+      },
+    },
+  }
+  const out = redactObject(nested) as {
+    level1: {
+      level2: {
+        level3: {
+          noteLeaf: string
+          level4: unknown
+        }
+      }
+    }
+  }
+  assert.equal(out.level1.level2.level3.noteLeaf, `password=${REDACTED}`)
+  assert.equal(out.level1.level2.level3.level4, "[Circular]")
 })
 
 test("TST-RDC-002: fails closed when rule file is missing or malformed", () => {
