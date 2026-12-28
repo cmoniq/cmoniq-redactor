@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { cpSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
-import { dirname, join } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import { loadRulesFromFile } from "../src/index.js"
@@ -159,6 +159,12 @@ test("TST-RDC-003: CLI refusal still scrubs a secret in an unknown flag when sha
     writeFileSync(join(redactorCopy, "redact-rules.tsv"), "broken-shared-rule\tonly-two-cols\n", "utf8")
     cpSync(join(loggingRoot, "package.json"), join(loggingCopy, "package.json"))
     cpSync(join(loggingRoot, "dist"), join(loggingCopy, "dist"), { recursive: true })
+    mkdirSync(join(loggingCopy, "node_modules", "@cmoniq"), { recursive: true })
+    symlinkSync(
+      resolve(loggingRoot, "..", "cmoniq-config"),
+      join(loggingCopy, "node_modules", "@cmoniq", "cmoniq-config"),
+      "dir",
+    )
     symlinkSync(loggingCopy, join(redactorCopy, "node_modules", "@cmoniq", "cmoniq-logging"), "dir")
 
     const secret = "ghp_0123456789abcdef0123456789abcd"

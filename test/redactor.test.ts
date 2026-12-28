@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import { after, test } from "node:test"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import {
@@ -212,6 +212,12 @@ test("TST-RDC-002: broken shared redact-rules.tsv preserves RefusalError reason 
 
     cpSync(join(loggingRoot, "package.json"), join(loggingCopy, "package.json"))
     cpSync(join(loggingRoot, "dist"), join(loggingCopy, "dist"), { recursive: true })
+    mkdirSync(join(loggingCopy, "node_modules", "@cmoniq"), { recursive: true })
+    symlinkSync(
+      resolve(loggingRoot, "..", "cmoniq-config"),
+      join(loggingCopy, "node_modules", "@cmoniq", "cmoniq-config"),
+      "dir",
+    )
     symlinkSync(loggingCopy, join(redactorCopy, "node_modules", "@cmoniq", "cmoniq-logging"), "dir")
 
     const entryUrl = pathToFileURL(join(redactorCopy, "dist", "src", "index.js")).href

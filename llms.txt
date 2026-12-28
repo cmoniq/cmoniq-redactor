@@ -1,11 +1,13 @@
-# @cmoniq/cmoniq-redactor
+<!-- generated: public-kit.llms-header -->
+# redactor (@cmoniq/cmoniq-redactor)
 
 > Scrub secrets and personal data across TypeScript, Python, and bash from one shared rule file — without ever printing the text that matched.
 
-Deterministic sensitive-data redaction engine, shared 5-column TSV rule set, and fail-closed CLI scanner for directories and tarballs.
+Deterministic secret and personal-data redaction engine and rule set.
 
 ## Entry points
-- [README](README.md): Install, TypeScript API, shared rule file format, CLI usage, and exit codes.
+- [README](README.md): Install, usage, and TypeScript API.
+<!-- /generated -->
 
 ## TypeScript API
 - `redactText(text, rules?)`, `redactTextSafe(text, rulesPath?, refusalLogger?)`: Redact secrets and personal data in text (fail-closed `[REDACTION FAILED]` wrapper logs via `cmon-logging`).
@@ -15,6 +17,6 @@ Deterministic sensitive-data redaction engine, shared 5-column TSV rule set, and
 - `countGroups(pattern)`: Count capturing groups of a rule pattern, the way the rule file names the group of its after column.
 - `isSensitiveKey(key)`, `splitKeyWords(key)`: Inspect structured field keys by word boundaries.
 
-## CLI commands
+## Agent CLI commands
 - `redactor scan [paths...] [--tarball <file.tgz>] [--extra-rules <rules.tsv>] [--json]`: Scan files, directories, or gzipped tarballs without printing matched values.
 - `redactor --help`, `redactor --version`: Print CLI usage, exit codes (`0` clean, `1` findings, `2` fail-closed error), or package version.

@@ -96,16 +96,23 @@ export function isSensitiveKey(key: string): boolean {
 }
 
 let cachedRules: RedactRule[] | undefined
+let cachedScanMatchers: readonly { readonly name: string; readonly regex: RegExp }[] | undefined
+
+function compileScanMatchers(rules: readonly RedactRule[]): readonly { readonly name: string; readonly regex: RegExp }[] {
+  return rules.map((rule) => ({
+    name: rule.name,
+    regex: new RegExp(rule.pattern.source, rule.pattern.flags.replace("g", "")),
+  }))
+}
 
 /** Scans text for sensitive data, returning rule names and 1-based line numbers without matched values (SRQ-RDC-003). */
 export function scanText(text: string, rules?: readonly RedactRule[]): ScanFinding[] {
   if (text === "") return []
-  const active = rules ?? (cachedRules ??= loadRedactRules())
   // Strip global flag so per-line tests never depend on or mutate caller lastIndex state.
-  const matchers = active.map((rule) => ({
-    name: rule.name,
-    regex: new RegExp(rule.pattern.source, rule.pattern.flags.replace("g", "")),
-  }))
+  const matchers =
+    rules === undefined
+      ? (cachedScanMatchers ??= compileScanMatchers((cachedRules ??= loadRedactRules())))
+      : compileScanMatchers(rules)
   const findings: ScanFinding[] = []
   const lines = text.split(/\r?\n/)
   for (let i = 0; i < lines.length; i += 1) {

@@ -2,6 +2,14 @@
   "name": "@cmoniq/cmoniq-redactor",
   "version": "0.2.5",
   "description": "Deterministic secret and personal-data redaction engine and rule set",
+  "keywords": [
+    "cmoniq",
+    "ai-coding-agents",
+    "developer-tools",
+    "local-first",
+    "cli",
+    "typescript"
+  ],
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -33,9 +41,10 @@
     }
   },
   "scripts": {
-    "build": "tsc && chmod +x dist/src/cli.js",
+    "build": "if [ -f ../lib/build_atomic.mjs ]; then node ../lib/build_atomic.mjs; else tsc && chmod +x dist/src/cli.js; fi",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && if [ -f ../lib/run_tests.mjs ]; then node ../lib/run_tests.mjs dist/test/*.test.js; else node --test --test-concurrency=4 dist/test/*.test.js; fi",
+    "test:file": "sh -c 'if [ -f ../lib/run_targeted_tests.mjs ]; then exec node ../lib/run_targeted_tests.mjs \"$@\"; else exec node --test \"$@\"; fi' --",
     "clean": "rm -rf dist"
   },
   "engines": {

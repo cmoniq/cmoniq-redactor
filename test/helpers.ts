@@ -12,6 +12,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { runCli } from "../src/cli.js"
 
 /** The command line of the redactor under test. */
 export const CLI_PATH = fileURLToPath(new URL("../src/cli.js", import.meta.url))
@@ -57,14 +58,41 @@ export function withTempDir<T>(prefix: string, body: (dir: string) => T): T {
   }
 }
 
-/** The answer of the command line of the redactor. */
-export function runRedactorCli(args: readonly string[]): {
+/** Runs the built CLI binary in a child process (for real entrypoint checks). */
+export function runRedactorCliSubprocess(args: readonly string[]): {
   status: number | null
   stdout: string
   stderr: string
 } {
   const res = spawnSync(process.execPath, [CLI_PATH, ...args], { encoding: "utf8" })
   return { status: res.status, stdout: res.stdout, stderr: res.stderr }
+}
+
+/** The answer of the command line of the redactor (synchronous in-process dispatch). */
+export function runRedactorCli(args: readonly string[]): {
+  status: number | null
+  stdout: string
+  stderr: string
+} {
+  const origOut = process.stdout.write.bind(process.stdout)
+  const origErr = process.stderr.write.bind(process.stderr)
+  let stdout = ""
+  let stderr = ""
+  process.stdout.write = ((chunk: string | Uint8Array): boolean => {
+    stdout += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8")
+    return true
+  }) as typeof process.stdout.write
+  process.stderr.write = ((chunk: string | Uint8Array): boolean => {
+    stderr += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8")
+    return true
+  }) as typeof process.stderr.write
+  try {
+    const status = runCli(args)
+    return { status, stdout, stderr }
+  } finally {
+    process.stdout.write = origOut
+    process.stderr.write = origErr
+  }
 }
 
 /** The message of the error that a call was expected to raise. */
