@@ -2,6 +2,16 @@
 
 All notable changes to `@cmoniq/cmoniq-redactor` are documented in this file.
 
+## 0.2.6 - 2027-01-01
+
+### Fixed
+
+- CLI help now shows file scanning and stdin scanning as separate, clearer usage lines.
+
+### Documentation
+
+- Added documented user workflows (`WORKFLOWS.md`) and npm package keywords for improved discovery.
+
 ## 0.2.5 - 2026-12-23
 
 ### Changed

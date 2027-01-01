@@ -1,7 +1,7 @@
 ---
 title: "PRQ-RDC-001 — Sensitive data is never written unredacted into persisted ecosystem outputs"
 sidebar_position: 1
-description: "redactor redacts sensitive data (secrets and personal data) consistently before tools of simon-workbench persist text or structured fields."
+description: "redactor redacts sensitive data (secrets and personal data) consistently before Cmoniq tools persist text or structured fields."
 draft_state: ai-generated
 ---
 
@@ -11,16 +11,16 @@ draft_state: ai-generated
 
 ## Statement
 
-redactor shall redact sensitive data consistently before tools of simon-workbench persist text or
+redactor shall redact sensitive data consistently before Cmoniq tools persist text or
 structured fields.
 
 ## Rationale
 
 Redaction originally lived inside cmon-logging as three separate language copies for inline secrets that
 drifted apart (Bash handled `TOKEN` and `token`, not `Token`, and overly broad rules hid ordinary prose
-like `approval token: the board`). Separating redaction into its own project provides one shared rule
+like `approval token: the remote server`). Separating redaction into its own project provides one shared rule
 file and one shared example suite covering both secrets and personal data for cmon-logging and any other
-tool of simon-workbench.
+tool of the Cmoniq ecosystem.
 
 ## Scope
 

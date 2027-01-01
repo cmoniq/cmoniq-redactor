@@ -79,7 +79,7 @@ test("TST-RDC-003: CLI --help and -h exit 0", () => {
   }
 })
 
-test("TST-RDC-003: CLI scans clean directory, skipping .git, node_modules, binary files, and allowed env templates", () => {
+test("TST-RDC-003, WF-RDC-01: CLI scans clean directory, skipping .git, node_modules, binary files, and allowed env templates", () => {
   withTempDir("redactor-clean-", (dir) => {
     writeFileSync(join(dir, "index.js"), "export const ok = true\n", "utf8")
     writeFileSync(join(dir, ".env.example"), "PORT=3000\n", "utf8")
@@ -103,7 +103,7 @@ test("TST-RDC-003: CLI scans clean directory, skipping .git, node_modules, binar
   })
 })
 
-test("TST-RDC-003: CLI flags dirty files and forbidden filenames without emitting secret values", () => {
+test("TST-RDC-003, WF-RDC-01: CLI flags dirty files and forbidden filenames without emitting secret values", () => {
   withTempDir("redactor-dirty-", (dir) => {
     const secretVal = "sk-synthetic98765432109876543210"
     writeFileSync(join(dir, "app.ts"), `const k = "${secretVal}"\n`, "utf8")
@@ -147,7 +147,7 @@ test("TST-RDC-003: CLI flags dirty files and forbidden filenames without emittin
   })
 })
 
-test("TST-RDC-003: CLI supports --extra-rules and --tarball cleanly", () => {
+test("TST-RDC-003, WF-RDC-01: CLI supports --extra-rules and --tarball cleanly", () => {
   withTempDir("redactor-tar-test-", (dir) => {
     const extraRules = join(dir, "extra.tsv")
     writeFileSync(extraRules, "internal-tag\t-\t\t\\bSYNTHETIC_INTERNAL_4242\\b\t\n", "utf8")
@@ -248,7 +248,7 @@ test("TST-RDC-003: the text report names the path, the line and the rule of ever
   })
 })
 
-test("TST-RDC-003: CLI fails closed with exit 2 on usage, missing inputs, or malformed extra rules", () => {
+test("TST-RDC-003, WF-RDC-01: CLI fails closed with exit 2 on usage, missing inputs, or malformed extra rules", () => {
   assert.equal(runRedactorCli([]).status, 2)
   assert.equal(runRedactorCli(["unknown"]).status, 2)
   assert.equal(runRedactorCli(["scan"]).status, 2)

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url"
 import { loadRulesFromFile } from "../src/index.js"
 import { cmonLoggingRoot, errorMessageOf, runRedactorCli, withTempDir } from "./helpers.js"
 
-test("TST-RDC-003: the refusal of a command line names the word that was given and the way out", () => {
+test("TST-RDC-003, WF-RDC-01: the refusal of a command line names the word that was given and the way out", () => {
   const noCommand = runRedactorCli([])
   assert.equal(noCommand.status, 2)
   assert.match(noCommand.stderr, /^REFUSED: redactor needs a command\./)
@@ -47,7 +47,8 @@ test("TST-RDC-003: the refusal of a command line names the word that was given a
   const nothingToScan = runRedactorCli(["scan"])
   assert.equal(nothingToScan.status, 2)
   assert.match(nothingToScan.stderr, /^REFUSED: redactor scan needs something to scan\./)
-  assert.match(nothingToScan.stderr, /^Run: redactor scan <path> --tarball <file\.tgz>$/m)
+  assert.match(nothingToScan.stderr, /^Run: redactor scan <path>$/m)
+  assert.match(nothingToScan.stderr, /^Or: redactor scan --tarball <file\.tgz>$/m)
 })
 
 test("TST-RDC-002: the refusal of a broken rule file names the file, the line and the rule", () => {

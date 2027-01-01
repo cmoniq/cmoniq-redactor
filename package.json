@@ -1,6 +1,6 @@
 {
   "name": "@cmoniq/cmoniq-redactor",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Deterministic secret and personal-data redaction engine and rule set",
   "keywords": [
     "cmoniq",
@@ -51,7 +51,7 @@
     "node": ">=22.0.0"
   },
   "dependencies": {
-    "@cmoniq/cmoniq-logging": "^0.7.0"
+    "@cmoniq/cmoniq-logging": "^0.8.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

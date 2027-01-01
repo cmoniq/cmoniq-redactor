@@ -128,7 +128,7 @@ export function parseArgs(argv: readonly string[]): ParsedScanArgs {
       refusalMessage({
         verdict: "REFUSED: redactor scan needs something to scan.",
         cause: "Neither a path nor a --tarball <file.tgz> was given.",
-        wayOut: "Run: redactor scan <path> --tarball <file.tgz>",
+        wayOut: "Run: redactor scan <path>\nOr: redactor scan --tarball <file.tgz>",
       }),
     )
   }

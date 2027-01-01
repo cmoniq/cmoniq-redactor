@@ -25,7 +25,7 @@ that the rule matched.
 
 ## Actors
 
-a tool of simon-workbench (primary) · the developer (stakeholder: sensitive data stays out of persisted text and out of the release package)
+a Cmoniq tool (primary) · the developer (stakeholder: sensitive data stays out of persisted text and out of the release package)
 
 ## Trigger
 

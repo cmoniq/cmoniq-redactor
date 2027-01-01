@@ -53,7 +53,7 @@ test("TST-RDC-001: redacts secrets and personal data consistently from shared ru
   assert.equal(redactText("contact alice.smith@example.org for details"), `contact ${REDACTED} for details`)
   assert.equal(redactText("IBAN DE89370400440532013000 transferred"), `IBAN ${REDACTED} transferred`)
   assert.equal(redactText("call +49 170 1234567 today"), `call ${REDACTED} today`)
-  assert.equal(redactText("approval token: the board"), "approval token: the board")
+  assert.equal(redactText("approval token: the remote server"), "approval token: the remote server")
   assert.equal(isSensitiveKey("userEmail"), true)
   assert.equal(isSensitiveKey("promptTokens"), false)
 
